@@ -3,15 +3,16 @@
 Запуск из этой папки:
   Blender --background --factory-startup --python-expr "import runpy; runpy.run_path('build_pad_spacer.py', run_name='__main__')"
 
-Миллиметры. Модель лежит в ориентации печати: дно на столе (z = 0), всё
-толстое растёт вверх. Контур снят с фото фирменной заглушки; масштаб — тонкая
+Миллиметры. Модель лежит в ориентации печати: дно на столе (z = 0). Тонкая
+середина стоит посередине толщины концов и ножки, утолщения выступают с обеих
+сторон поровну; блок растёт вверх от стола. Контур снят с фото фирменной заглушки; масштаб — тонкая
 середина пластины между утолщениями равна ширине колодки Juicy, 32 мм.
 """
 import bpy, bmesh, math, os, struct
 
 # --- параметры, которые правятся после пробной печати ---
 XY_SCALE = 1.0       # общий масштаб в плане (толщины не меняет)
-T_THIN = 2.2         # тонкая середина пластины, встаёт между колодками
+T_THIN = 2.2         # тонкая середина пластины, встаёт между колодками; стоит посередине T_THICK
 T_THICK = 3.5        # утолщения на концах пластины и ножка
 BLOCK_H = 10.0       # высота блока на конце ножки
 BLOCK_FLOOR = 4.0    # дно карманов блока
@@ -207,16 +208,18 @@ def build():
 
     part = prism(NAME, OUTLINE, 0.0, T_THICK)
     thin = BOT_STEP + [(30.0, STEM_Y0), (STEM_X, STEM_Y0), (STEM_X, STEM_Y1), (30.0, STEM_Y1)] + TOP_STEP[::-1]
-    boolean(part, prism('thin_cut', thin, T_THIN, T_THICK + 1), 'DIFFERENCE')
+    z_lo, z_hi = (T_THICK - T_THIN) / 2, (T_THICK + T_THIN) / 2  # одна средняя плоскость с концами
+    boolean(part, prism('thin_cut_top', thin, z_hi, T_THICK + 1), 'DIFFERENCE')
+    boolean(part, prism('thin_cut_bottom', thin, -1.0, z_lo), 'DIFFERENCE')
     x0, x1, y0, y1 = BLOCK
     boolean(part, box('block', x0, x1, y0, y1, 0.0, BLOCK_H), 'UNION')
     ym = (y0 + y1) / 2
     for i, (a, b) in enumerate(((y0 + BLOCK_WALL, ym - BLOCK_WALL / 2), (ym + BLOCK_WALL / 2, y1 - BLOCK_WALL))):
         boolean(part, box('pocket%d' % i, x0 + BLOCK_WALL_STEM, x1 - BLOCK_WALL, a, b, BLOCK_FLOOR, BLOCK_H + 1), 'DIFFERENCE')
     boolean(part, cylinder('hole', HOLE_C, HOLE_D, -1.0, T_THICK + 1), 'DIFFERENCE')
-    z0 = T_THIN - ENGRAVE
-    boolean(part, ring_prism('arrow_cut', offset(ARROW, GROOVE / 2), offset(ARROW, -GROOVE / 2), z0, T_THIN + 1), 'DIFFERENCE')
-    txt, txt_size = text_cutter(z0, T_THIN + 1)
+    z0 = z_hi - ENGRAVE
+    boolean(part, ring_prism('arrow_cut', offset(ARROW, GROOVE / 2), offset(ARROW, -GROOVE / 2), z0, z_hi + 1), 'DIFFERENCE')
+    txt, txt_size = text_cutter(z0, z_hi + 1)
     boolean(part, txt, 'DIFFERENCE')
     if XY_SCALE != 1.0:
         for v in part.data.vertices:

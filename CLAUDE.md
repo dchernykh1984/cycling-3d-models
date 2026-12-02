@@ -134,7 +134,7 @@ brake-spacers/avid-juicy/            заглушка между колодка�
   только ненагруженные шаблоны. Металл — шпильки-направляющие, крепёж,
   цепь, звёзды, пластины антипроворота — покупной.
 - Подставки качалки X2 Max — PETG.
-- Заглушка Avid Juicy — под PETG; ещё не печаталась.
+- Заглушка Avid Juicy — под PETG.
 
 Профили и настройки слайсера — в скиллах `garmin-cases`, `tool-bottle`,
 `electric-generator-frame` и `thinkrider-x2max-rocker`.
